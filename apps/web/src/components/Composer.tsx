@@ -38,6 +38,7 @@ export function Composer({ busy, onSend, onStop }: Props) {
       <textarea
         ref={input}
         rows={1}
+        maxLength={2000}
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}

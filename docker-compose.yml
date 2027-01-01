@@ -1,8 +1,11 @@
+# Ports are only open on this computer: the app has no login.
 services:
   web:
     build: ./apps/web
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     ports:
-      - 3000:3000
+      - 127.0.0.1:3000:3000
     environment:
       API_URL: http://api:8000
     depends_on:
@@ -20,13 +23,13 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     ports:
-      - 8000:8000
+      - 127.0.0.1:8000:8000
     env_file:
       - .env
     restart: unless-stopped
-    volumes:
-      - ./apps/api/src:/app/apps/api/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -43,8 +46,8 @@ services:
   qdrant:
     image: qdrant/qdrant:v1.21.0
     ports:
-      - 6333:6333
-      - 6334:6334
+      - 127.0.0.1:6333:6333
+      - 127.0.0.1:6334:6334
     volumes:
       - ./qdrant_data:/qdrant/storage:z
     restart: unless-stopped
@@ -53,7 +56,7 @@ services:
   postgres:
     image: postgres:16-alpine
     ports:
-      - 5433:5432
+      - 127.0.0.1:5433:5432
     environment:
       POSTGRES_DB: langgraph_db
       POSTGRES_USER: langgraph_user
@@ -72,18 +75,18 @@ services:
     build:
       context: .
       dockerfile: apps/reviews_mcp_server/Dockerfile
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     ports:
-      - 8001:8000
-    env_file:
-      - .env
+      - 127.0.0.1:8001:8000
     restart: unless-stopped
 
   items_mcp_server:
     build:
       context: .
       dockerfile: apps/items_mcp_server/Dockerfile
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     ports:
-      - 8002:8000
-    env_file:
-      - .env
+      - 127.0.0.1:8002:8000
     restart: unless-stopped

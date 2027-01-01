@@ -67,7 +67,8 @@ export function TurnView({ turn, isLast, onRetry, onNewChat }: Props) {
         {turn.status === "done" && (
           <>
             <div className="answer">
-              <Markdown remarkPlugins={[remarkGfm]}>{turn.answer}</Markdown>
+              {/* No images: a malicious review could make the model write one that sends chat text to another site. */}
+              <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>{turn.answer}</Markdown>
             </div>
             <Products items={turn.products} />
             {turn.traceId && <Feedback traceId={turn.traceId} />}

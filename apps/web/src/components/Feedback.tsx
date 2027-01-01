@@ -68,6 +68,7 @@ export function Feedback({ traceId }: { traceId: string }) {
           }}
         >
           <input
+            maxLength={2000}
             autoFocus
             value={comment}
             onChange={(e) => setComment(e.target.value)}
