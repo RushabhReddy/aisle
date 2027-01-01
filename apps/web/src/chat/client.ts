@@ -28,6 +28,7 @@ export async function askAgent(
     signal,
   });
   if (response.status === 502) throw new Error("Can’t reach the assistant. Check that the API is running.");
+  if (response.status === 429) throw new Error("That’s a lot of questions. Please try again later.");
   if (!response.ok || !response.body) throw new Error("The assistant had a problem answering.");
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

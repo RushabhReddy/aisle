@@ -1,0 +1,4 @@
+misconfigurations:
+  - id: AWS-0104
+    paths: [infra/network.tf]
+    statement: The AI providers have no fixed addresses. Outgoing traffic is limited to HTTPS instead.

@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
-from qdrant_client import QdrantClient
-from api.api.models import RAGRequest, RAGResponse, RAGUsedContext, FeedbackRequest, FeedbackResponse
+from api.api.models import RAGRequest, FeedbackRequest, FeedbackResponse
 from api.api.processors.submit_feedback import submit_feedback
 from api.agents.graph import agent_stream_wrapper
 

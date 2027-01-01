@@ -1,7 +1,5 @@
 from api.agents.retrieval_generation import rag_pipeline
 
-import os
-import openai
 from qdrant_client import QdrantClient
 from langsmith import Client
 
