@@ -86,8 +86,61 @@
 @keyframes reveal {
   from { opacity: 0; }
 }
+/* Home screen: stops after about 4 seconds, and plays again on hover */
+@keyframes hop-in {
+  0% { opacity: 0; transform: translateY(18px) scale(0.85); }
+  55% { opacity: 1; transform: translateY(-9px) scale(1.03); }
+  78% { transform: translateY(0) scale(1.04, 0.95); }
+  100% { transform: none; }
+}
+@keyframes blink {
+  0%, 44%, 52%, 90%, 98%, 100% { scale: 1 1; }
+  48%, 94% { scale: 1 0.1; }
+}
+@keyframes ear-perk {
+  0%, 100% { transform: rotate(0); }
+  25%, 75% { transform: rotate(14deg); }
+  50% { transform: rotate(-4deg); }
+}
+.home-mascot svg { animation: hop-in 700ms ease-out; transform-origin: 50% 100%; }
+.home-mascot .ear { transform-origin: 19px 18px; animation: ear-perk 800ms ease-in-out 650ms; }
+.home-mascot .mascot-eyes {
+  transform-origin: 32px 30.5px;
+  translate: var(--look-x, 0) var(--look-y, 0);
+  transition: translate 120ms ease-out;
+  animation: blink 2.6s ease-in-out 1.4s;
+}
+.home-mascot svg:hover .ear { animation: ear-wiggle 1s ease-in-out; }
+
+/* While an answer is being prepared */
+@keyframes sniff {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  30% { transform: translateY(-3px) rotate(-4deg); }
+  70% { transform: translateY(-1px) rotate(4deg); }
+}
+@keyframes shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.thinking-mascot { animation: sniff 1.8s ease-in-out infinite; }
+.thinking-text {
+  display: inline-block;
+  background: linear-gradient(100deg, var(--muted) 40%, var(--accent) 50%, var(--muted) 60%) 0 0 / 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2s linear infinite, step-in 250ms ease-out;
+}
+@media (forced-colors: active) {
+  .thinking-text { background: none; color: CanvasText; }
+}
+
 .reveal { animation: reveal 250ms ease-out backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ear-wiggle, .reveal { animation: none; }
+  .ear-wiggle, .reveal, .thinking-mascot, .home-mascot svg, .home-mascot .ear, .home-mascot .mascot-eyes { animation: none; }
+  .home-mascot svg:hover .ear { animation: none; }
+  .thinking-text { background: none; color: var(--muted); animation: none; }
 }

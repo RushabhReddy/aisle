@@ -5,13 +5,19 @@ import { Icon } from "./Icon";
 
 type Props = {
   busy: boolean;
+  followUp: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
 };
 
-export function Composer({ busy, onSend, onStop }: Props) {
+export function Composer({ busy, followUp, onSend, onStop }: Props) {
   const [text, setText] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    // Not on phones, where the keyboard would cover the answer
+    if (matchMedia("(pointer: fine)").matches) input.current?.focus();
+  }, []);
 
   useEffect(() => {
     const el = input.current;
@@ -39,7 +45,6 @@ export function Composer({ busy, onSend, onStop }: Props) {
         ref={input}
         rows={1}
         maxLength={2000}
-        autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -49,8 +54,8 @@ export function Composer({ busy, onSend, onStop }: Props) {
           }
         }}
         aria-label="Your question"
-        placeholder="Ask about a product"
-        className="max-h-[200px] min-w-0 flex-1 resize-none bg-transparent py-2 leading-6 outline-none placeholder:text-muted"
+        placeholder={followUp ? "Ask a follow-up" : "Ask about a product"}
+        className="max-h-[200px] min-w-0 flex-1 resize-none bg-transparent py-2.5 leading-6 outline-none placeholder:text-muted"
       />
       {busy ? (
         <button
@@ -58,7 +63,7 @@ export function Composer({ busy, onSend, onStop }: Props) {
           type="button"
           onClick={onStop}
           aria-label="Stop"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-bg"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-bg"
         >
           <Icon name="stop" />
         </button>
@@ -68,7 +73,7 @@ export function Composer({ busy, onSend, onStop }: Props) {
           type="submit"
           disabled={!text.trim()}
           aria-label="Send"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors disabled:bg-surface disabled:text-muted"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors disabled:bg-surface disabled:text-muted"
         >
           <Icon name="send" />
         </button>

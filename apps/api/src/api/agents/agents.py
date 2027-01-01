@@ -12,7 +12,7 @@ from api.core.config import config
 
 class RAGUsedContext(BaseModel):
     id: str = Field(description="ID of the item used to answer the question")
-    description: str = Field(description="Short description of the item used to answer the question")
+    description: str = Field(description="Product name, at most 6 words")
 
 class FinalResponse(BaseModel):
     answer: str = Field(description="Answer to the question.")
@@ -24,6 +24,17 @@ class FinalResponse(BaseModel):
 class IntentRouterResponse(BaseModel):
     question_relevant: bool
     answer: str = Field(description="If the question is not relevant, a short, friendly reply to the customer. Otherwise empty.")
+
+
+def restore_table_lines(answer: str) -> str:
+    """Models sometimes return a Markdown table on one line, which can't be displayed as a table."""
+
+    if "\n" in answer or "||" not in answer or "---" not in answer:
+        return answer
+
+    start, end = answer.index("|"), answer.rindex("|") + 1
+    table = answer[start:end].replace("||", "|\n|")
+    return "\n\n".join(part.strip() for part in (answer[:start], table, answer[end:]) if part.strip())
 
 
 ### QnA Agent Node
@@ -55,7 +66,7 @@ def agent_node(state) -> dict:
         return {
             "messages": [AIMessage(content=final.answer)],
             "iteration": state.iteration + 1,
-            "answer": final.answer,
+            "answer": restore_table_lines(final.answer),
             "final_answer": True,
             "references": [reference.model_dump() for reference in final.references]
         }
@@ -91,7 +102,7 @@ def agent_node(state) -> dict:
     return {
         "messages": [response],
         "iteration": state.iteration + 1,
-        "answer": answer,
+        "answer": restore_table_lines(answer or ""),
         "final_answer": final_answer,
         "references": references
     }

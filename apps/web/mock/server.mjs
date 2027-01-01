@@ -59,8 +59,8 @@ createServer(async (req, res) => {
       data: {
         answer,
         used_context: [
-          { image_url: picture("🎧"), price: 89, description: "Sample Headphones, over-ear with noise cancelling" },
-          { image_url: picture("🔋"), price: null, description: "Sample Earbuds with a 30-hour charging case" },
+          { image_url: picture("🎧"), price: 89, description: "Sample Headphones", id: "B000000001", rating: 4.5, rating_count: 1234 },
+          { image_url: picture("🔋"), price: null, description: "Sample Earbuds", id: "B000000002", rating: 4.2, rating_count: 5678 },
         ],
         trace_id: "00000000-0000-0000-0000-000000000000",
       },

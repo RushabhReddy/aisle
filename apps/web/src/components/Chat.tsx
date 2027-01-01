@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { askAgent, newId } from "@/chat/client";
+import { loadChat, saveChat } from "@/chat/storage";
 import type { Turn } from "@/chat/types";
 import { Composer } from "./Composer";
+import { HomeMascot } from "./HomeMascot";
 import { Icon } from "./Icon";
 import { Mascot } from "./Mascot";
 import { TurnView } from "./TurnView";
@@ -16,6 +18,7 @@ const starters = [
 
 export function Chat() {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [chatKey, setChatKey] = useState(0);
   const threadId = useRef("");
   const request = useRef<AbortController | null>(null);
@@ -23,6 +26,19 @@ export function Chat() {
 
   const last = turns.at(-1);
   const busy = last?.status === "running";
+
+  useEffect(() => {
+    const saved = loadChat();
+    if (saved) {
+      threadId.current = saved.threadId;
+      setTurns(saved.turns);
+    }
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (loaded) saveChat({ threadId: threadId.current, turns });
+  }, [loaded, turns]);
 
   useEffect(() => {
     // Put the new question at the top so its answer reads downward from there.
@@ -75,21 +91,31 @@ export function Chat() {
   }
 
   const composer = (
-    <Composer key={chatKey} busy={busy} onSend={ask} onStop={() => request.current?.abort()} />
+    <Composer key={chatKey} busy={busy} followUp={turns.length > 0} onSend={ask} onStop={() => request.current?.abort()} />
+  );
+
+  const disclaimer = (
+    <p className="shrink-0 px-4 py-2.5 text-center text-xs text-muted text-balance">
+      Prices and ratings are from 2023. Aisle can make mistakes, so check before you buy.
+    </p>
   );
 
   return (
     <div className="flex h-dvh flex-col">
+      <p role="status" className="sr-only">{last?.status === "done" && !last.restored ? "Answer ready" : ""}</p>
       <header className="flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
-        <h1 className="flex items-center gap-2 text-lg font-medium tracking-tight">
-          <Mascot size={30} />
+        <h1 className="flex items-center gap-2 text-xl font-medium tracking-tight">
+          {/* Lifted so the face, not the face plus handle, lines up with the name */}
+          <span className="-translate-y-0.5">
+            <Mascot size={30} />
+          </span>
           Aisle
         </h1>
         {turns.length > 0 && (
           <button
             type="button"
             onClick={newChat}
-            className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
+            className="flex items-center gap-1.5 min-h-11 rounded-full px-3 text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
           >
             <Icon name="plus" size={16} />
             New chat
@@ -99,9 +125,7 @@ export function Chat() {
 
       {turns.length === 0 ? (
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pb-[16vh]">
-          <div className="mb-5 flex justify-center">
-            <Mascot size={96} />
-          </div>
+          <HomeMascot />
           <h2 className="mb-7 text-center text-3xl font-medium tracking-tight text-balance">
             What are you shopping for?
           </h2>
@@ -112,17 +136,18 @@ export function Chat() {
                 <button
                   type="button"
                   onClick={() => ask(text)}
-                  className="rounded-full border border-line px-4 py-2 text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
+                  className="min-h-11 rounded-full border border-line px-4 text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
                 >
                   {text}
                 </button>
               </li>
             ))}
           </ul>
+          <div className="mt-5">{disclaimer}</div>
         </main>
       ) : (
-        <>
-          <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)]">
             <div ref={thread} className="mx-auto max-w-2xl space-y-12 px-4 pt-6 pb-10">
               {turns.map((turn, i) => (
                 <TurnView
@@ -134,9 +159,10 @@ export function Chat() {
                 />
               ))}
             </div>
-          </main>
-          <div className="mx-auto w-full max-w-2xl shrink-0 px-4 pb-4">{composer}</div>
-        </>
+          </div>
+          <div className="mx-auto w-full max-w-2xl shrink-0 px-4">{composer}</div>
+          {disclaimer}
+        </main>
       )}
     </div>
   );

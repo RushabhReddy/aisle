@@ -14,7 +14,7 @@ from api.core.config import config
     name="retrieve_data",
     run_type="retriever"
 )
-def retrieve_data(query, k=5):
+def retrieve_data(query, k=5, max_price=None):
 
     qdrant_client = QdrantClient(
         url=config.QDRANT_URL
@@ -22,12 +22,15 @@ def retrieve_data(query, k=5):
 
     query_embedding = get_embedding(query)
 
+    price_filter = Filter(must=[FieldCondition(key="price", range=models.Range(lte=max_price))]) if max_price else None
+
     results = qdrant_client.query_points(
         collection_name=ITEMS_COLLECTION,
         prefetch=[
             Prefetch(
                 query=query_embedding,
                 using=VECTOR_NAME,
+                filter=price_filter,
                 limit=20
             ),
             Prefetch(
@@ -36,6 +39,7 @@ def retrieve_data(query, k=5):
                     model="qdrant/bm25"
                 ),
                 using="bm25",
+                filter=price_filter,
                 limit=20
             )
         ],
@@ -47,18 +51,21 @@ def retrieve_data(query, k=5):
     retieved_context = []
     similarity_scores = []
     retrieved_context_ratings = []
+    retrieved_context_prices = []
 
     for result in results.points:
         retrieved_context_ids.append(result.payload["parent_asin"])
         retieved_context.append(result.payload["description"])
         similarity_scores.append(result.score)
         retrieved_context_ratings.append(result.payload["average_rating"])
+        retrieved_context_prices.append(result.payload["price"])
 
     return {
         "retrieved_context_ids": retrieved_context_ids,
         "retrieved_context": retieved_context,
         "similarity_scores": similarity_scores,
-        "retrieved_context_ratings": retrieved_context_ratings
+        "retrieved_context_ratings": retrieved_context_ratings,
+        "retrieved_context_prices": retrieved_context_prices
     }
 
 
@@ -70,26 +77,32 @@ def process_context(context):
 
     formatted_context = ""
 
-    for id, chunk, rating in zip(context["retrieved_context_ids"], context["retrieved_context"], context["retrieved_context_ratings"]):
-        formatted_context += f"- ID: {id}, rating: {rating}, description: {chunk}\n"
+    for id, chunk, rating, price in zip(
+        context["retrieved_context_ids"],
+        context["retrieved_context"],
+        context["retrieved_context_ratings"],
+        context["retrieved_context_prices"]
+    ):
+        formatted_context += f"- ID: {id}, price: ${price:.2f}, rating: {rating}, description: {chunk}\n"
 
     return formatted_context
 
 
 @tool
-def get_formatted_item_context(query: str, top_k: int = 5) -> str:
+def get_formatted_item_context(query: str, top_k: int = 5, max_price: float | None = None) -> str:
 
     """Get the top k context, each representing an inventory item for a given query.
     
     Args:
         query: The query to get the top k context for
         top_k: The number of context chunks to retrieve, works best with 5 or more
+        max_price: The customer's budget in US dollars, only if they gave one
     
     Returns:
-        A string of the top k context chunks with IDs and average ratings prepending each chunk, each representing an inventory item for a given query.
+        A string of the top k context chunks with IDs, prices and average ratings prepending each chunk, each representing an inventory item for a given query.
     """
 
-    context = retrieve_data(query, top_k)
+    context = retrieve_data(query, top_k, max_price)
     formatted_context = process_context(context)
 
     return formatted_context

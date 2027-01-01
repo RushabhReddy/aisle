@@ -2,6 +2,9 @@ export type Product = {
   image_url: string;
   price: number | null;
   description: string;
+  id?: string;
+  rating?: number;
+  rating_count?: number;
 };
 
 export type Turn = {
@@ -13,6 +16,8 @@ export type Turn = {
   products: Product[];
   traceId: string;
   error?: string;
+  /** Loaded from an earlier visit, so its answer isn't animated again. */
+  restored?: boolean;
 };
 
 export type FinalAnswer = {
