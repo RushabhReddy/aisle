@@ -1,35 +1,22 @@
 [project]
-name = "shopping-assistant"
+name = "aisle"
 version = "0.1.0"
-description = "Add your description here"
+description = "AI shopping assistant for electronics"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = [
-    "google-genai>=1.57.0",
-    "groq>=1.0.0",
-    "ipykernel>=7.1.0",
-    "openai>=2.15.0",
-    "pydantic>=2.12.5",
-    "pydantic-settings>=2.12.0",
-    "python-dotenv>=1.2.1",
-    "streamlit>=1.52.2",
-]
+dependencies = []
 
 [tool.uv.workspace]
-members = ["apps/api", "apps/chatbot_ui", "apps/reviews_mcp_server", "apps/items_mcp_server"]
+members = ["apps/api", "apps/reviews_mcp_server", "apps/items_mcp_server"]
 
+# For apps/api/evals
 [dependency-groups]
 dev = [
-    "cohere>=5.21.1",
     "instructor>=1.14.5",
     "langchain-openai>=1.1.9",
-    "langgraph-checkpoint-postgres>=3.0.5",
-    "langgraph>=1.1.3",
     "langsmith>=0.18.5",
-    "matplotlib>=3.10.8",
+    "numpy>=2.0.0",
+    "openai>=2.15.0",
     "qdrant-client>=1.17.1",
     "ragas>=0.4.3",
-    "psycopg[binary]>=3.3.3",
-    "fastmcp>=3.2.3",
-    "langchain-mcp-adapters>=0.2.2",
 ]

@@ -16,20 +16,6 @@ services:
       start_period: 10s
     restart: unless-stopped
 
-  # The original UI, replaced by `web`. Start it with: docker compose --profile legacy up
-  streamlit-app:
-    profiles: ["legacy"]
-    build:
-      context: .
-      dockerfile: apps/chatbot_ui/Dockerfile
-    ports:
-      - 8501:8501
-    env_file:
-      - .env
-    restart: unless-stopped
-    volumes:
-      - ./apps/chatbot_ui/src:/app/apps/chatbot_ui/src
-
   api:
     build:
       context: .
