@@ -172,7 +172,10 @@ def agent_stream_wrapper(question, thread_id, top_k=5):
                 {
                     "image_url": image_url,
                     "price": price,
-                    "description": item.get("description")
+                    "description": item.get("description"),
+                    "id": payload.get("parent_asin"),
+                    "rating": payload.get("average_rating"),
+                    "rating_count": payload.get("rating_number")
                 }
             )
 

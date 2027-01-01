@@ -5,6 +5,7 @@
   --bg: #ffffff;
   --surface: #f5f6f5;
   --line: #e3e6e4;
+  --field: #868e89; /* input borders: at least 3:1 against the background */
   --ink: #171a18;
   --muted: #636b66;
   --accent: #2f66f0;
@@ -20,6 +21,7 @@
     --bg: #151716;
     --surface: #1f2221;
     --line: #313634;
+    --field: #6f7874;
     --ink: #eceeed;
     --muted: #9ba39f;
     --accent: #7ea4ff;
@@ -34,6 +36,7 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-line: var(--line);
+  --color-field: var(--field);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
@@ -70,7 +73,8 @@
 .answer a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .answer code { background: var(--surface); border-radius: 4px; padding: 0.1em 0.35em; font-size: 0.9em; }
 .answer pre { overflow-x: auto; }
-.answer table { display: block; overflow-x: auto; border-collapse: collapse; }
+/* Words stay whole; a wide table scrolls sideways instead */
+.answer table { min-width: 100%; overflow-wrap: normal; border-collapse: collapse; }
 .answer :is(th, td) { border-bottom: 1px solid var(--line); padding: 0.45em 1em 0.45em 0; text-align: left; }
 
 @keyframes ear-wiggle {
@@ -83,6 +87,63 @@
   animation: ear-wiggle 1.5s ease-in-out infinite;
 }
 
+@keyframes reveal {
+  from { opacity: 0; }
+}
+/* Home screen: stops after about 4 seconds, and plays again on hover */
+@keyframes hop-in {
+  0% { opacity: 0; transform: translateY(-36px); animation-timing-function: ease-in; }
+  30% { opacity: 1; }
+  50% { transform: translateY(0); animation-timing-function: ease-out; }
+  72% { transform: translateY(-7px); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
+@keyframes blink {
+  0%, 44%, 52%, 90%, 98%, 100% { scale: 1 1; }
+  48%, 94% { scale: 1 0.1; }
+}
+@keyframes ear-perk {
+  0%, 100% { transform: rotate(0); }
+  25%, 75% { transform: rotate(14deg); }
+  50% { transform: rotate(-4deg); }
+}
+.home-mascot svg { animation: hop-in 650ms; }
+.home-mascot .ear { transform-origin: 19px 18px; animation: ear-perk 800ms ease-in-out 650ms; }
+.home-mascot .mascot-eyes {
+  transform-origin: 32px 30.5px;
+  animation: blink 2.6s ease-in-out 1.4s;
+}
+.home-mascot svg:hover .ear { animation: ear-wiggle 1s ease-in-out; }
+
+/* While an answer is being prepared */
+@keyframes sniff {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  30% { transform: translateY(-3px) rotate(-4deg); }
+  70% { transform: translateY(-1px) rotate(4deg); }
+}
+@keyframes shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.thinking-mascot { animation: sniff 1.8s ease-in-out infinite; }
+.thinking-text {
+  display: inline-block;
+  background: linear-gradient(100deg, var(--muted) 40%, var(--accent) 50%, var(--muted) 60%) 0 0 / 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2s linear infinite, step-in 250ms ease-out;
+}
+@media (forced-colors: active) {
+  .thinking-text { background: none; color: CanvasText; }
+}
+
+.reveal { animation: reveal 250ms ease-out backwards; }
+
 @media (prefers-reduced-motion: reduce) {
-  .ear-wiggle { animation: none; }
+  .ear-wiggle, .reveal, .thinking-mascot, .home-mascot svg, .home-mascot .ear, .home-mascot .mascot-eyes { animation: none; }
+  .home-mascot svg:hover .ear { animation: none; }
+  .thinking-text { background: none; color: var(--muted); animation: none; }
 }
