@@ -148,7 +148,8 @@ export function Chat() {
         </main>
       ) : (
         <main className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)]">
+          {/* relative keeps the hidden screen-reader text inside, so only this part scrolls */}
+          <div className="relative min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)]">
             <div ref={thread} className="mx-auto max-w-2xl space-y-12 px-4 pt-6 pb-10">
               {turns.map((turn, i) => (
                 <TurnView
