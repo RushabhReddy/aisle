@@ -1,5 +1,24 @@
 services:
+  web:
+    build: ./apps/web
+    ports:
+      - 3000:3000
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # The original UI, replaced by `web`. Start it with: docker compose --profile legacy up
   streamlit-app:
+    profiles: ["legacy"]
     build:
       context: .
       dockerfile: apps/chatbot_ui/Dockerfile
@@ -27,6 +46,13 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
 
   qdrant:
     image: qdrant/qdrant:v1.21.0

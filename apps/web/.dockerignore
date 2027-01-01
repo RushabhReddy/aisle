@@ -1,0 +1,8 @@
+node_modules
+.next
+mock
+.env*
+*.tsbuildinfo
+next-env.d.ts
+Dockerfile
+.dockerignore
