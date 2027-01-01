@@ -4,10 +4,12 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-source /etc/aisle/server.env # AWS_REGION, REGISTRY, SITE_ADDRESS, written when the server is created
+config=${AISLE_CONFIG:-/etc/aisle}
+# shellcheck source=/dev/null
+source "$config/server.env" # AWS_REGION, REGISTRY, SITE_ADDRESS, written when the server is created
 export AWS_REGION REGISTRY SITE_ADDRESS
-secrets=/etc/aisle/secrets.env
-current=/etc/aisle/current
+secrets=$config/secrets.env
+current=$config/current
 
 compose() {
   docker compose --env-file "$secrets" -f deploy/compose.yml "$@"

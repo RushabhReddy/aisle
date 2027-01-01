@@ -15,8 +15,8 @@ data "aws_iam_policy_document" "server_trust" {
 
 data "aws_iam_policy_document" "server" {
   statement {
-    sid       = "ReadSecrets"
-    actions   = ["ssm:GetParametersByPath"]
+    sid     = "ReadSecrets"
+    actions = ["ssm:GetParametersByPath"]
     resources = [
       "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/aisle",
       "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/aisle/*",

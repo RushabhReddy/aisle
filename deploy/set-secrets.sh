@@ -12,6 +12,7 @@ put() {
 }
 
 set -a
+# shellcheck source=/dev/null
 source .env
 set +a
 for name in GROQ_API_KEY GOOGLE_API_KEY LANGSMITH_API_KEY LANGSMITH_ENDPOINT LANGSMITH_PROJECT; do
