@@ -89,9 +89,10 @@
 }
 /* Home screen: stops after about 4 seconds, and plays again on hover */
 @keyframes hop-in {
-  0% { opacity: 0; transform: translateY(18px) scale(0.85); }
-  55% { opacity: 1; transform: translateY(-9px) scale(1.03); }
-  78% { transform: translateY(0) scale(1.04, 0.95); }
+  0% { opacity: 0; transform: translateY(-36px); animation-timing-function: ease-in; }
+  30% { opacity: 1; }
+  50% { transform: translateY(0); animation-timing-function: ease-out; }
+  72% { transform: translateY(-7px); animation-timing-function: ease-in; }
   100% { transform: none; }
 }
 @keyframes blink {
@@ -103,7 +104,7 @@
   25%, 75% { transform: rotate(14deg); }
   50% { transform: rotate(-4deg); }
 }
-.home-mascot svg { animation: hop-in 700ms ease-out; transform-origin: 50% 100%; }
+.home-mascot svg { animation: hop-in 650ms; }
 .home-mascot .ear { transform-origin: 19px 18px; animation: ear-perk 800ms ease-in-out 650ms; }
 .home-mascot .mascot-eyes {
   transform-origin: 32px 30.5px;
