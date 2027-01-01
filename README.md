@@ -62,9 +62,9 @@ Open http://localhost:3000. Stop everything with `docker compose down`.
 
 Before putting it on the internet, add a login, rate limits, HTTPS and a private database password.
 
-## Credits
+## Data
 
-- Products and reviews come from [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) by the McAuley Lab at UC San Diego. They were collected in 2023, so prices and ratings may be out of date.
+Products and reviews come from [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) by the McAuley Lab at UC San Diego. They were collected in 2023, so prices and ratings may be out of date.
 
 ```bibtex
 @article{hou2024bridging,
@@ -74,3 +74,7 @@ Before putting it on the internet, add a login, rate limits, HTTPS and a private
   year={2024}
 }
 ```
+
+## License
+
+Apache 2.0, see [LICENSE](LICENSE).
