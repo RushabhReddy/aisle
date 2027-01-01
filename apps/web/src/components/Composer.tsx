@@ -39,7 +39,7 @@ export function Composer({ busy, followUp, onSend, onStop }: Props) {
         e.preventDefault();
         submit();
       }}
-      className="flex items-end gap-2 rounded-3xl border border-line bg-bg p-2 pl-5 shadow-[0_2px_12px_rgb(0_0_0/0.05)] transition-colors focus-within:border-muted/50"
+      className="flex items-end gap-2 rounded-3xl border border-field bg-bg p-2 pl-5 shadow-[0_2px_12px_rgb(0_0_0/0.05)] transition-colors has-[textarea:focus]:border-accent has-[textarea:focus]:ring-1 has-[textarea:focus]:ring-accent"
     >
       <textarea
         ref={input}

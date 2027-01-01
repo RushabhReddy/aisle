@@ -5,6 +5,7 @@
   --bg: #ffffff;
   --surface: #f5f6f5;
   --line: #e3e6e4;
+  --field: #868e89; /* input borders: at least 3:1 against the background */
   --ink: #171a18;
   --muted: #636b66;
   --accent: #2f66f0;
@@ -20,6 +21,7 @@
     --bg: #151716;
     --surface: #1f2221;
     --line: #313634;
+    --field: #6f7874;
     --ink: #eceeed;
     --muted: #9ba39f;
     --accent: #7ea4ff;
@@ -34,6 +36,7 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-line: var(--line);
+  --color-field: var(--field);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
@@ -71,7 +74,7 @@
 .answer code { background: var(--surface); border-radius: 4px; padding: 0.1em 0.35em; font-size: 0.9em; }
 .answer pre { overflow-x: auto; }
 /* Words stay whole; a wide table scrolls sideways instead */
-.answer table { display: block; overflow-x: auto; overflow-wrap: normal; border-collapse: collapse; }
+.answer table { min-width: 100%; overflow-wrap: normal; border-collapse: collapse; }
 .answer :is(th, td) { border-bottom: 1px solid var(--line); padding: 0.45em 1em 0.45em 0; text-align: left; }
 
 @keyframes ear-wiggle {

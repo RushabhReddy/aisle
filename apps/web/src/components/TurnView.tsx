@@ -1,6 +1,7 @@
 "use client";
 
-import Markdown from "react-markdown";
+import type { ComponentProps } from "react";
+import Markdown, { type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { revealTime, revealWords } from "@/chat/reveal";
 import { describeSteps } from "@/chat/steps";
@@ -91,14 +92,23 @@ function Products({ items }: { items: Product[] }) {
   );
 }
 
+// Focusable so the keyboard can scroll it sideways on a small screen
+function ScrollableTable({ node: _node, ...props }: ComponentProps<"table"> & ExtraProps) {
+  return (
+    <div role="region" aria-label="Table" tabIndex={0} className="overflow-x-auto">
+      <table {...props} />
+    </div>
+  );
+}
+
 type Props = { turn: Turn; isLast: boolean; onRetry: () => void; onNewChat: () => void };
 
 export function TurnView({ turn, isLast, onRetry, onNewChat }: Props) {
   return (
     <article className="scroll-mt-6 space-y-6 last:min-h-[calc(100dvh-12.5rem)]">
-      <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-3xl bg-surface px-5 py-2.5 leading-6 [overflow-wrap:anywhere]">
+      <h2 className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-3xl bg-surface px-5 py-2.5 leading-6 [overflow-wrap:anywhere]">
         {turn.question}
-      </p>
+      </h2>
       <div>
         <Steps turn={turn} />
         {turn.status === "done" && (
@@ -106,7 +116,7 @@ export function TurnView({ turn, isLast, onRetry, onNewChat }: Props) {
             <Products items={turn.products} />
             <div className="answer">
               {/* No images: a malicious review could make the model write one that sends chat text to another site. */}
-              <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={turn.restored ? [] : [revealWords]} disallowedElements={["img"]}>{turn.answer}</Markdown>
+              <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={turn.restored ? [] : [revealWords]} disallowedElements={["img"]} components={{ table: ScrollableTable }}>{turn.answer}</Markdown>
             </div>
             {turn.traceId && (
               <div
