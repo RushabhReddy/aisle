@@ -1,12 +1,11 @@
 from pydantic import BaseModel, Field
 from langsmith import traceable, get_current_run_tree
 from langchain_core.messages import SystemMessage, AIMessage
-from langchain_openai import ChatOpenAI
-import instructor
-from langchain_core.messages import convert_to_openai_messages
 
+from api.agents.llm import groq_with_fallback
 from api.agents.tools import get_formatted_item_context, get_formatted_reviews_context
 from api.agents.utils.prompt_management import prompt_template_config
+from api.core.config import config
 
 
 ### QnA Agent Response Model
@@ -24,43 +23,47 @@ class FinalResponse(BaseModel):
 
 class IntentRouterResponse(BaseModel):
     question_relevant: bool
-    answer: str
+    answer: str = Field(description="If the question is not relevant, a short, friendly reply to the customer. Otherwise empty.")
 
 
 ### QnA Agent Node
 
-@traceable(
-    name="agent_node",
-    run_type="llm",
-    metadata={"ls_provider": "openai", "ls_model_name": "gpt-4.1-mini"}
-)
+# After this many agent calls the model has to answer with what it has found.
+MAX_AGENT_CALLS = 3
+
+
+@traceable(name="agent_node")
 def agent_node(state) -> dict:
 
     template = prompt_template_config("api/agents/prompts/qa_agent.yaml", "qa_agent")
     prompt = template.render()
 
-    messages = state.messages
+    tools = [get_formatted_item_context, get_formatted_reviews_context, FinalResponse]
+    messages = [
+        SystemMessage(content=prompt),
+        *state.messages
+    ]
 
-    llm = ChatOpenAI(model="gpt-4.1-mini")
-    llm_with_tools = llm.bind_tools(
-        [get_formatted_item_context, get_formatted_reviews_context, FinalResponse],
-        tool_choice="auto"
-    )
+    # Forcing an answer matters: ending on an unanswered tool call leaves a
+    # history that providers reject, which would break the rest of the thread.
+    if state.iteration + 1 >= MAX_AGENT_CALLS:
+        final = groq_with_fallback(
+            config.AGENT_MODEL,
+            lambda model: model.with_structured_output(FinalResponse, method="json_schema")
+        ).invoke(messages)
 
-    response = llm_with_tools.invoke(
-        [
-            SystemMessage(content=prompt),
-            *messages
-        ]
-    )
-
-    current_run = get_current_run_tree()
-    if current_run:
-        current_run.metadata["usage_metadata"] = {
-            "input_tokens": response.response_metadata["token_usage"]["prompt_tokens"],
-            "output_tokens": response.response_metadata["token_usage"]["completion_tokens"],
-            "total_tokens": response.response_metadata["token_usage"]["total_tokens"]
+        return {
+            "messages": [AIMessage(content=final.answer)],
+            "iteration": state.iteration + 1,
+            "answer": final.answer,
+            "final_answer": True,
+            "references": [reference.model_dump() for reference in final.references]
         }
+
+    response = groq_with_fallback(
+        config.AGENT_MODEL,
+        lambda model: model.bind_tools(tools, tool_choice="auto")
+    ).invoke(messages)
 
     final_answer = False
     answer = ""
@@ -79,7 +82,7 @@ def agent_node(state) -> dict:
             if tool_call.get("name") == "FinalResponse":
                 final_answer = True
                 answer = tool_call.get("args").get("answer")
-                references.extend(tool_call.get("args").get("references"))
+                references.extend(tool_call.get("args").get("references") or [])
 
                 response = sanitise_response(response)
     else:
@@ -96,48 +99,30 @@ def agent_node(state) -> dict:
 
 ### Intent Router Node
 
-@traceable(
-    name="route_intent",
-    run_type="llm",
-    metadata={"ls_provider": "openai", "ls_model_name": "gpt-4.1-mini"}
-)
+@traceable(name="route_intent")
 def intent_router_node(state) -> dict:
 
     template = prompt_template_config("api/agents/prompts/intent_router_agent.yaml", "intent_router_agent")
     prompt = template.render()
 
-    messages = state.messages
-
-    conversation = []
-
-    for message in messages:
-        conversation.append(convert_to_openai_messages(message))
-
-    client = instructor.from_provider(
-        "openai/gpt-4.1-mini"
+    llm = groq_with_fallback(
+        config.ROUTER_MODEL,
+        lambda model: model.with_structured_output(IntentRouterResponse, method="function_calling")
     )
 
-    response, raw_response = client.create_with_completion(
-        messages=[
-            {"role": "system", "content": prompt},
-            *conversation
-        ],
-        response_model=IntentRouterResponse
+    response = llm.invoke(
+        [
+            SystemMessage(content=prompt),
+            *state.messages
+        ]
     )
 
     current_run = get_current_run_tree()
-    if current_run:
-        current_run.metadata["usage_metadata"] = {
-            "input_tokens": raw_response.usage.prompt_tokens,
-            "output_tokens": raw_response.usage.completion_tokens,
-            "total_tokens": raw_response.usage.total_tokens
-        }
-        trace_id = str(getattr(current_run, "trace_id", current_run.id))
-    else:
-        trace_id = ""
- 
+    trace_id = str(getattr(current_run, "trace_id", current_run.id)) if current_run else ""
+
     return {
         "question_relevant": response.question_relevant,
         "answer": response.answer,
-        "trace_id": trace_id
+        "trace_id": trace_id,
+        "references": []
     }

@@ -1,30 +1,12 @@
 from qdrant_client import QdrantClient
 from qdrant_client import models
 from qdrant_client.models import Prefetch, Document, Filter, FieldCondition, MatchAny, FusionQuery
-import openai
-from langsmith import traceable, get_current_run_tree
+from langsmith import traceable
 from langchain_core.tools import tool
 
+from api.agents.embeddings import ITEMS_COLLECTION, REVIEWS_COLLECTION, VECTOR_NAME, get_embedding
+from api.core.config import config
 
-@traceable(
-    name="embed_query",
-    run_type="embedding",
-    metadata={"ls_provider": "openai", "ls_model_name": "text-embedding-3-small"}
-)
-def get_embedding(text, model="text-embedding-3-small"):    
-    response = openai.embeddings.create(
-        input=text,
-        model=model,
-    )
-
-    current_run = get_current_run_tree()
-    if current_run:
-        current_run.metadata["usage_metadata"] = {
-            "input_tokens": response.usage.prompt_tokens,
-            "total_tokens": response.usage.total_tokens
-        }
-
-    return response.data[0].embedding
 
 ### Item Retrieval Tool
 
@@ -35,17 +17,17 @@ def get_embedding(text, model="text-embedding-3-small"):
 def retrieve_data(query, k=5):
 
     qdrant_client = QdrantClient(
-        url="http://qdrant:6333"
+        url=config.QDRANT_URL
     )
 
     query_embedding = get_embedding(query)
 
     results = qdrant_client.query_points(
-        collection_name="Amazon-items-collection-01-hybrid-search",
+        collection_name=ITEMS_COLLECTION,
         prefetch=[
             Prefetch(
                 query=query_embedding,
-                using="text-embedding-3-small",
+                using=VECTOR_NAME,
                 limit=20
             ),
             Prefetch(
@@ -123,14 +105,14 @@ def retrieve_prefiltered_reviews_data(query, item_list, k=5):
 
     query_embedding = get_embedding(query)
 
-    qdrant_client = QdrantClient(url="http://qdrant:6333")
+    qdrant_client = QdrantClient(url=config.QDRANT_URL)
 
     results = qdrant_client.query_points(
-        collection_name="Amazon-reviews-collection-01",
+        collection_name=REVIEWS_COLLECTION,
         prefetch=[
             Prefetch(
                 query=query_embedding,
-                using="text-embedding-3-small",
+                using=VECTOR_NAME,
                 filter=Filter(
                     must=[
                         FieldCondition(

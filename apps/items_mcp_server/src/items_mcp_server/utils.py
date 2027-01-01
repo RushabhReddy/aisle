@@ -1,17 +1,23 @@
-import openai
+from functools import lru_cache
+
+from fastembed import TextEmbedding
 from qdrant_client import QdrantClient
 from qdrant_client import models
 from qdrant_client.models import Prefetch, Document
 
 
+# Must match the model used to load the data, see apps/api/src/api/ingest.py
+EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+VECTOR_NAME = "bge-small-en-v1.5"
 
-def get_embedding(text, model="text-embedding-3-small"):    
-    response = openai.embeddings.create(
-        input=text,
-        model=model,
-    )
 
-    return response.data[0].embedding
+@lru_cache(maxsize=1)
+def embedding_model():
+    return TextEmbedding(EMBEDDING_MODEL)
+
+
+def get_embedding(text):
+    return next(iter(embedding_model().query_embed(text))).tolist()
 
 
 def retrieve_items_data(query, k=5):
@@ -27,7 +33,7 @@ def retrieve_items_data(query, k=5):
         prefetch=[
             Prefetch(
                 query=query_embedding,
-                using="text-embedding-3-small",
+                using=VECTOR_NAME,
                 limit=20
             ),
             Prefetch(

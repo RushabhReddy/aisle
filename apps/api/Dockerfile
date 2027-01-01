@@ -23,6 +23,10 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONPATH="/app/apps/api/src:$PYTHONPATH"
 
+# Include the embedding model so containers start without downloading it
+ENV FASTEMBED_CACHE_PATH=/app/.fastembed
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
+
 # Create non-root user and set permissions
 RUN addgroup --system app && \
     adduser --system --ingroup app app && \

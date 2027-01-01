@@ -4,10 +4,11 @@ from api.agents.agents import RAGUsedContext
 from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode
 from api.agents.tools import get_formatted_item_context, get_formatted_reviews_context
-from api.agents.agents import agent_node, intent_router_node
+from api.agents.agents import MAX_AGENT_CALLS, agent_node, intent_router_node
+from api.agents.embeddings import ITEMS_COLLECTION
+from api.core.config import config as settings
 from qdrant_client import QdrantClient
 from qdrant_client.models import Filter, FieldCondition, MatchValue
-import numpy as np
 from operator import add
 from langgraph.checkpoint.postgres import PostgresSaver
 import json
@@ -19,7 +20,7 @@ class State(BaseModel):
     iteration: int = 0
     answer: str = ""
     final_answer: bool = False
-    references: Annotated[List[RAGUsedContext], add] = []
+    references: List[RAGUsedContext] = []
     trace_id: str = ""
 
 
@@ -29,7 +30,7 @@ def tool_router(state: State) -> dict:
 
     if state.final_answer:
         return "end"
-    elif state.iteration > 2:
+    elif state.iteration >= MAX_AGENT_CALLS:
         return "end"
     elif len(state.messages[-1].tool_calls) > 0:
         return "tools"
@@ -112,7 +113,7 @@ def agent_stream_wrapper(question, thread_id, top_k=5):
         else:
             return False
 
-    qdrant_client = QdrantClient(url="http://qdrant:6333")
+    qdrant_client = QdrantClient(url=settings.QDRANT_URL)
 
     initial_state = {
         "messages": [{"role": "user", "content": question}],
@@ -125,7 +126,7 @@ def agent_stream_wrapper(question, thread_id, top_k=5):
     }
 
     with PostgresSaver.from_conn_string(
-        "postgresql://langgraph_user:langgraph_password@postgres:5432/langgraph_db"
+        settings.POSTGRES_URL
     ) as checkpointer:
 
         graph = workflow.compile(
@@ -146,25 +147,24 @@ def agent_stream_wrapper(question, thread_id, top_k=5):
                 result = chunk[1]
 
     used_context = []
-    dummy_vector = np.zeros(1536)
 
     for item in result.get("references", []):
-        payload = qdrant_client.query_points(
-            collection_name="Amazon-items-collection-01-hybrid-search",
-            query=dummy_vector,
-            using="text-embedding-3-small",
-            limit=1,
-            with_payload=True,
-            with_vectors=False,
-            query_filter=Filter(
+        points, _ = qdrant_client.scroll(
+            collection_name=ITEMS_COLLECTION,
+            scroll_filter=Filter(
                 must=[
                     FieldCondition(
                         key="parent_asin",
                         match=MatchValue(value=item.get("id"))
                     )
                 ]
-            )
-        ).points[0].payload
+            ),
+            limit=1
+        )
+        # The model can cite an ID that doesn't exist; skip it and keep the answer.
+        if not points:
+            continue
+        payload = points[0].payload
         image_url = payload.get("image")
         price = payload.get("price")
         if image_url:

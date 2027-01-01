@@ -21,6 +21,7 @@ dependencies = [
     "qdrant-client>=1.17.1",
     "uvicorn>=0.40.0",
     "psycopg[binary]>=3.3.3",
+    "fastembed>=0.7.3",
 ]
 
 [build-system]
