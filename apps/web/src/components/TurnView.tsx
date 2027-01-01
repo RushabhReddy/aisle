@@ -2,6 +2,7 @@
 
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { revealTime, revealWords } from "@/chat/reveal";
 import type { Product, Turn } from "@/chat/types";
 import { Feedback } from "./Feedback";
 import { Mascot } from "./Mascot";
@@ -68,10 +69,12 @@ export function TurnView({ turn, isLast, onRetry, onNewChat }: Props) {
           <>
             <div className="answer">
               {/* No images: a malicious review could make the model write one that sends chat text to another site. */}
-              <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>{turn.answer}</Markdown>
+              <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[revealWords]} disallowedElements={["img"]}>{turn.answer}</Markdown>
             </div>
-            <Products items={turn.products} />
-            {turn.traceId && <Feedback traceId={turn.traceId} />}
+            <div className="reveal" style={{ animationDelay: `${revealTime(turn.answer)}ms` }}>
+              <Products items={turn.products} />
+              {turn.traceId && <Feedback traceId={turn.traceId} />}
+            </div>
           </>
         )}
         {turn.status === "stopped" && <p className="text-muted">Stopped.</p>}

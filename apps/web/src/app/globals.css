@@ -83,6 +83,11 @@
   animation: ear-wiggle 1.5s ease-in-out infinite;
 }
 
+@keyframes reveal {
+  from { opacity: 0; }
+}
+.reveal { animation: reveal 250ms ease-out backwards; }
+
 @media (prefers-reduced-motion: reduce) {
-  .ear-wiggle { animation: none; }
+  .ear-wiggle, .reveal { animation: none; }
 }
