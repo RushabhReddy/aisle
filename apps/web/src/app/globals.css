@@ -70,7 +70,8 @@
 .answer a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .answer code { background: var(--surface); border-radius: 4px; padding: 0.1em 0.35em; font-size: 0.9em; }
 .answer pre { overflow-x: auto; }
-.answer table { display: block; overflow-x: auto; border-collapse: collapse; }
+/* Words stay whole; a wide table scrolls sideways instead */
+.answer table { display: block; overflow-x: auto; overflow-wrap: normal; border-collapse: collapse; }
 .answer :is(th, td) { border-bottom: 1px solid var(--line); padding: 0.45em 1em 0.45em 0; text-align: left; }
 
 @keyframes ear-wiggle {
@@ -106,8 +107,6 @@
 .home-mascot .ear { transform-origin: 19px 18px; animation: ear-perk 800ms ease-in-out 650ms; }
 .home-mascot .mascot-eyes {
   transform-origin: 32px 30.5px;
-  translate: var(--look-x, 0) var(--look-y, 0);
-  transition: translate 120ms ease-out;
   animation: blink 2.6s ease-in-out 1.4s;
 }
 .home-mascot svg:hover .ear { animation: ear-wiggle 1s ease-in-out; }

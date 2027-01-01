@@ -5,7 +5,6 @@ import { askAgent, newId } from "@/chat/client";
 import { loadChat, saveChat } from "@/chat/storage";
 import type { Turn } from "@/chat/types";
 import { Composer } from "./Composer";
-import { HomeMascot } from "./HomeMascot";
 import { Icon } from "./Icon";
 import { Mascot } from "./Mascot";
 import { TurnView } from "./TurnView";
@@ -125,7 +124,9 @@ export function Chat() {
 
       {turns.length === 0 ? (
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pb-[16vh]">
-          <HomeMascot />
+          <div className="home-mascot mb-5 flex justify-center">
+            <Mascot size={96} />
+          </div>
           <h2 className="mb-7 text-center text-3xl font-medium tracking-tight text-balance">
             What are you shopping for?
           </h2>

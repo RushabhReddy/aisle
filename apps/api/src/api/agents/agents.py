@@ -71,9 +71,10 @@ def agent_node(state) -> dict:
             "references": [reference.model_dump() for reference in final.references]
         }
 
+    # "required" rules out a plain text reply, which has no product references.
     response = groq_with_fallback(
         config.AGENT_MODEL,
-        lambda model: model.bind_tools(tools, tool_choice="auto")
+        lambda model: model.bind_tools(tools, tool_choice="required")
     ).invoke(messages)
 
     final_answer = False
