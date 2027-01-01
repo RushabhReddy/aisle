@@ -1,0 +1,77 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
+
+type Props = {
+  busy: boolean;
+  onSend: (text: string) => void;
+  onStop: () => void;
+};
+
+export function Composer({ busy, onSend, onStop }: Props) {
+  const [text, setText] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [text]);
+
+  function submit() {
+    const question = text.trim();
+    if (!question || busy) return;
+    onSend(question);
+    setText("");
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className="flex items-end gap-2 rounded-3xl border border-line bg-bg p-2 pl-5 shadow-[0_2px_12px_rgb(0_0_0/0.05)] transition-colors focus-within:border-muted/50"
+    >
+      <textarea
+        ref={input}
+        rows={1}
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            submit();
+          }
+        }}
+        aria-label="Your question"
+        placeholder="Ask about a product"
+        className="max-h-[200px] min-w-0 flex-1 resize-none bg-transparent py-2 leading-6 outline-none placeholder:text-muted"
+      />
+      {busy ? (
+        <button
+          key="stop"
+          type="button"
+          onClick={onStop}
+          aria-label="Stop"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-bg"
+        >
+          <Icon name="stop" />
+        </button>
+      ) : (
+        <button
+          key="send"
+          type="submit"
+          disabled={!text.trim()}
+          aria-label="Send"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-colors disabled:bg-surface disabled:text-muted"
+        >
+          <Icon name="send" />
+        </button>
+      )}
+    </form>
+  );
+}
