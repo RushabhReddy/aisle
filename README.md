@@ -50,17 +50,43 @@ Open http://localhost:3000. Stop everything with `docker compose down`.
 | `apps/web` | The website |
 | `apps/api` | The API, the shopping agent and the data loader |
 | `apps/items_mcp_server`, `apps/reviews_mcp_server` | Product and review search over MCP |
+| `deploy` | The live Docker setup and deploy scripts |
+| `infra` | Terraform code for AWS |
 | `apps/api/evals` | Search quality test. It needs a paid OpenAI key and hasn't been moved to the free models yet |
+
+## From push to live
+
+```mermaid
+flowchart LR
+    P[Push or pull request] --> T["Test<br/>website, API, Terraform"]
+    P --> S["Build and scan<br/>Docker images"]
+    T --> L["Start the live setup<br/>and check it"]
+    S --> L
+    L -->|main only| E["Upload images<br/>to AWS"]
+    E --> D["Start the new version<br/>on the server"]
+    D -->|unhealthy| R[Go back to the last version]
+```
+
+- **GitHub Actions** ([pipeline.yml](.github/workflows/pipeline.yml)) runs every step. The images it deploys are the same ones it tested.
+- **Terraform** ([infra](infra)) creates the AWS server, network, permissions, image storage and spending alert.
+- **Deploys** ([deploy](deploy)) check that the new version is healthy, and go back to the last one if it isn't.
+
+Setup steps are in [deploy/README.md](deploy/README.md).
 
 ## Security
 
-- Ports are only open on your own computer, because the app has no login.
-- The containers built here run as non-root users without extra Linux privileges.
-- API keys stay in `.env`, which git ignores. Only the API container receives them.
+**Live site**
+- Only the web server (Caddy) can be reached from the internet, over HTTPS. The databases have no internet access at all.
+- Each visitor can ask 10 questions a minute and 40 a day, with 300 a day for everyone together.
+- GitHub signs in to AWS with short-lived tokens, only from the `main` branch. It can upload images and run one fixed deploy command.
+- There is no SSH. API keys are stored encrypted in AWS and never in the repo.
+
+**App**
+- Containers built here run as non-root users without extra Linux privileges.
 - Questions and feedback are checked for size and format.
 - Answers can't load images from other sites, so a malicious review can't use one to leak a chat.
 
-Before putting it on the internet, add a login, rate limits, HTTPS and a private database password.
+**Every push** is scanned for leaked secrets, unsafe settings, and known flaws in packages and images.
 
 ## Data
 

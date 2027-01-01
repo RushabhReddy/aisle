@@ -100,7 +100,7 @@ def agent_stream_wrapper(question, thread_id, top_k=5):
             if tool_call.get("name") == "get_formatted_item_context":
                 return f"Looking for items: {tool_call.get('args').get('query', '')}."
             elif tool_call.get("name") == "get_formatted_reviews_context":
-                return f"Fetching user reviews..."
+                return "Fetching user reviews..."
 
         if _is_node_start(chunk):
             if chunk[1].get("payload", {}).get("name") == "intent_router_node":

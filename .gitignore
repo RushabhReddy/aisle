@@ -210,3 +210,10 @@ __marimo__/
 data/
 qdrant_data/
 postgres_data/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan

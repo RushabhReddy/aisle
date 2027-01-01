@@ -1,0 +1,116 @@
+# The live setup. Only Caddy has open ports; see deploy.sh for how it's run.
+name: aisle
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  caddy:
+    <<: *defaults
+    image: caddy:2.11.9-alpine
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 128m
+    depends_on:
+      web:
+        condition: service_healthy
+
+  web:
+    <<: *defaults
+    image: ${REGISTRY:?}/aisle-web:${TAG:?}
+    environment:
+      API_URL: http://api:8000
+    networks: [edge, app]
+    cap_drop: [ALL]
+    mem_limit: 256m
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  api:
+    <<: *defaults
+    image: ${REGISTRY:?}/aisle-api:${TAG:?}
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:?}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:?}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:?}
+      LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:?}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:?}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-true}
+      POSTGRES_URL: postgresql://aisle:${POSTGRES_PASSWORD:?}@postgres:5432/aisle
+    networks: [app, data]
+    cap_drop: [ALL]
+    mem_limit: 900m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+      start_interval: 2s
+
+  qdrant:
+    <<: *defaults
+    image: qdrant/qdrant:v1.21.0
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks: [data]
+    mem_limit: 384m
+
+  postgres:
+    <<: *defaults
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: aisle
+      POSTGRES_USER: aisle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aisle -d aisle"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+networks:
+  edge:
+  app:
+  # No route to or from the internet
+  data:
+    internal: true
+
+volumes:
+  caddy_data:
+  caddy_config:
+  qdrant_data:
+  postgres_data:

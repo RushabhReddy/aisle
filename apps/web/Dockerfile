@@ -13,6 +13,10 @@ RUN npm run build
 
 FROM node:22-alpine
 
+# Security fixes since the base image was published. The server doesn't need npm or yarn.
+RUN apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
+
 WORKDIR /app
 
 ENV NODE_ENV=production
